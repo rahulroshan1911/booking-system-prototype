@@ -1,0 +1,36 @@
+-- ============================================================================
+-- Manual demo: watch the pessimistic lock happen in raw SQL
+-- ============================================================================
+-- Open TWO separate psql sessions connected to booking_db and run these in
+-- lockstep to see PostgreSQL's row-level locking in action - this is exactly
+-- what SeatRepository#findByIdForUpdate triggers under the hood.
+--
+-- SESSION A                                  SESSION B
+-- ----------------------------------------   ----------------------------------------
+-- BEGIN;
+-- SELECT * FROM seat
+--   WHERE id = (SELECT id FROM seat WHERE
+--     trip_id = 3 AND seat_number = 'S1-23')
+--   FOR UPDATE;
+-- -- (row locked, A can inspect/update it)
+--                                             BEGIN;
+--                                             SELECT * FROM seat
+--                                               WHERE id = (SELECT id FROM seat WHERE
+--                                                 trip_id = 3 AND seat_number = 'S1-23')
+--                                               FOR UPDATE;
+--                                             -- <-- this BLOCKS here, waiting on A's lock
+--
+-- UPDATE seat SET status = 'BOOKED', version = version + 1
+--   WHERE id = (SELECT id FROM seat WHERE trip_id = 3 AND seat_number = 'S1-23');
+-- COMMIT;
+-- -- lock released
+--                                             -- <-- B's SELECT now returns, showing
+--                                             --     status = 'BOOKED' (the fresh value)
+--                                             -- B's application code sees BOOKED and
+--                                             -- raises SeatAlreadyBookedException
+--                                             ROLLBACK;
+--
+-- To reset seat S1-23 back to AVAILABLE after running this demo:
+-- UPDATE seat SET status = 'AVAILABLE', version = version + 1
+--   WHERE trip_id = 3 AND seat_number = 'S1-23';
+-- ============================================================================

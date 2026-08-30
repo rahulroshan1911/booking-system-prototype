@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    # Tests run against the SAME local PostgreSQL database used by the app
+    # (see README.md "Running the tests against Postgres" for setup steps).
+    # ddl-auto stays "validate" here too, so a test run also proves the real
+    # schema in sql/01_schema.sql matches the JPA entities - not just that
+    # some in-memory DB happens to work.
+    url: jdbc:postgresql://localhost:5432/booking_db
+    username: admin
+    password: admin
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # ConcurrentBookingIT's 100-distinct-seats scenario opens up to 100
+      # simultaneous REQUIRES_NEW transactions. The default Hikari pool size
+      # (10) would force most of them to queue for a connection, adding
+      # latency and risking connection-timeout flakiness under load. Sized up
+      # here for tests only - production sizing is a separate, deliberate
+      # decision.
+      maximum-pool-size: 25
+      connection-timeout: 20000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+  sql:
+    init:
+      mode: never
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    com.example.booking: DEBUG

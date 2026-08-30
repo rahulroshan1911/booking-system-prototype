@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: booking-system-prototype
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/booking_db
+    username: admin
+    password: admin
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      # Use validate (not update) so the schema is always the one defined in sql/01_schema.sql.
+      # This keeps the SQL scripts as the single source of truth for the DB structure.
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        # Fail fast if a pessimistic lock cannot be acquired within this window (ms),
+        # instead of hanging forever behind another transaction's row lock.
+        javax:
+          persistence:
+            lock:
+              timeout: 5000
+    open-in-view: false
+
+  # Since ddl-auto=validate, run sql/01_schema.sql and sql/02_mock_data.sql yourself
+  # against Postgres before starting the app (see README.md).
+
+server:
+  port: 8080
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    com.example.booking: DEBUG
